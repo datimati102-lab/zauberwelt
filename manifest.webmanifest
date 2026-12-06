@@ -1,0 +1,17 @@
+{
+  "name": "Zauberwelt",
+  "short_name": "Zauberwelt",
+  "description": "Lernspiel mit Zahlen, Buchstaben, Formen und einer wachsenden Zauberwelt",
+  "lang": "de",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#f3e8ff",
+  "theme_color": "#f3e8ff",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
