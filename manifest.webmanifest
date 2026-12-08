@@ -1,7 +1,7 @@
 {
   "name": "Zauberwelt",
   "short_name": "Zauberwelt",
-  "description": "Lernspiel mit Zahlen, Buchstaben, Formen und einer wachsenden Zauberwelt",
+  "description": "Lernspiel für Kinder ab 5: Zahlen, Rechnen, Buchstaben, Silben, Formen, Richtungen, Bildergeschichten, Jahreszeiten, Gedächtnis und eine wachsende Zauberwelt",
   "lang": "de",
   "start_url": "./",
   "scope": "./",
