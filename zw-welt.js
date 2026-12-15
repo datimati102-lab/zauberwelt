@@ -141,7 +141,7 @@ const World = {
   el: null, main: null, far: null, items: null, tmp: null, built: false,
   s: .5, W: 0, H: 0, cam: 1600, vel: 0, camAnim: null, drag: null, noClick: false,
   creatures: [], clouds: [], flies: [], running: false, raf: 0, last: 0, region: '',
-  hunt: null, saveT: 0, shootT: 0, zzzT: 0, season: '', decos: [],
+  hunt: null, saveT: 0, shootT: 0, zzzT: 0, decoT: 0, season: '', decos: [],
 
   build() {
     if (this.built) return;
@@ -161,9 +161,9 @@ const World = {
     $$('.w-sbtn', w).forEach(b => onTap(b, () => this.setSeason(b.dataset.s, true)));
     // Schmuck der Jahreszeiten
     this.decos = WORLD_DECOS.map(d => {
-      const el = h('div', 'wc wd' + (d.anim ? ' ' + d.anim : ''), `<span class="wb"><span class="wf">${d.e}</span></span>`);
+      const el = h('div', 'wc wd' + (d.anim ? ' ' + d.anim : ''), `<span class="wb"><span class="wf">${Fig.html(figFor(d))}</span></span>`);
       el.dataset.s = d.s;
-      const o = { d, el };
+      const o = { d, el, parts: Fig.parts(el) };
       onTap(el, () => this.tapDeco(o));
       this.items.appendChild(el);
       return o;
@@ -317,18 +317,21 @@ Object.assign(World, {
   },
   makeCreature(d, hidden) {
     const el = h('div', 'wc' + (d.anim ? ' ' + d.anim : '') + (d.sparkle ? ' glow' : '') + (hidden ? ' pending' : ''));
-    el.innerHTML = `<span class="wb"><span class="wf">${d.e}</span></span>`;
+    const fid = figFor(d), F = FIG[fid];
+    el.innerHTML = `<span class="wb"><span class="wf">${Fig.html(fid)}</span></span>`;
     el.dataset.id = d.id;
     const beh = d.beh || 'static';
+    const parts = Fig.parts(el);
     const c = {
+      fig: F, parts, noflip: !F.flip, gp: Math.random(), amp: 0, lx: 0, ly: 0, bt: Math.random() * 4, pt: 0, ph0: Math.random() * 20,
       d, el, wb: el.firstChild, wf: el.firstChild.firstChild, beh, size: d.size || 60, speed: d.speed || BEH_SPEED[beh] || 0,
       x: 0, y: 0, tx: 0, ty: 0, vx: 0, vy: 0, t: 1 + Math.random() * 3, ph: Math.random() * 6.28, face: -1, state: 'idle',
       off: 0, rot: 0, z: -1, frozen: !!hidden, boost: 0, sleep: false, away: false, hab: d.hab ? HAB[d.hab] : null,
       depth: d.hab && DEPTH_HABS.has(d.hab), zFix: beh === 'perch' ? 2000 : 0,
     };
     if (c.hab) { c.x = rand(c.hab.x0, c.hab.x1); c.y = rand(c.hab.y0, c.hab.y1); } else { c.x = d.x; c.y = d.y; }
-    c.tx = c.x; c.ty = c.y;
-    if (d.face !== 'F' && Math.random() < .5) this.setFace(c, 1);
+    c.tx = c.x; c.ty = c.y; c.lx = c.x; c.ly = c.y;
+    if (!c.noflip && Math.random() < .5) this.setFace(c, 1);
     c.wb.style.animationDelay = (-Math.random() * 6).toFixed(2) + 's';
     c.el.style.fontSize = (c.size * this.s).toFixed(1) + 'px';
     onTap(el, () => this.tapCreature(c));
@@ -336,7 +339,7 @@ Object.assign(World, {
     return c;
   },
   setFace(c, f) {
-    if (c.d.face === 'F' || f === c.face) return;
+    if (c.noflip || f === c.face) return;
     c.face = f; c.wf.style.transform = f > 0 ? 'scaleX(-1)' : '';
   },
   draw(c) {
@@ -360,7 +363,7 @@ Object.assign(World, {
       case 'swim': return this.swim(c, dt);
       case 'jump': return c.state === 'jump' ? this.leap(c, dt) : this.swim(c, dt);
       case 'surface': return this.surface(c, dt);
-      case 'perch': c.ph += dt; c.off = Math.sin(c.ph * 1.6) * 3; return true;
+      case 'perch': return false;
       default: return false;
     }
   },
@@ -385,6 +388,7 @@ Object.assign(World, {
     c.x += dx / dist * st; c.y += dy / dist * st;
     if (Math.abs(dx) > 2) this.setFace(c, dx > 0 ? 1 : -1);
     if (c.beh === 'hop') { c.off = -Math.abs(Math.sin(c.ph)) * c.size * .32; c.rot = 0; }
+    else if (c.parts.length) { c.off = 0; c.rot = 0; }
     else { c.off = -Math.abs(Math.sin(c.ph)) * c.size * (c.beh === 'crawl' ? .02 : .05); c.rot = c.beh === 'walk' ? Math.sin(c.ph) * 2.5 : 0; }
     return true;
   },
@@ -434,7 +438,7 @@ Object.assign(World, {
     c.x = clamp(c.x + c.vx * dt, hb.x0, hb.x1); c.y = clamp(c.y + c.vy * dt, hb.y0, hb.y1);
     c.ph += dt * 2.2;
     c.off = Math.sin(c.ph) * 6;
-    c.rot = c.d.face === 'F' ? Math.sin(c.ph * .7) * 4 : clamp(c.vy / Math.max(1, sp) * 18, -14, 14) * (c.face > 0 ? 1 : -1);
+    c.rot = c.noflip ? Math.sin(c.ph * .7) * 4 : clamp(c.vy / Math.max(1, sp) * 18, -14, 14) * (c.face > 0 ? 1 : -1);
     if (Math.abs(c.vx) > 8) this.setFace(c, c.vx > 0 ? 1 : -1);
     return true;
   },
@@ -475,8 +479,8 @@ Object.assign(World, {
     if (!this.visible(x, 100)) return;
     if (loud) Sfx.splash();
     for (let i = 0; i < 6; i++) {
-      const d = h('span', 'w-spout', '💧');
-      d.style.fontSize = (34 * this.s).toFixed(0) + 'px';
+      const d = h('span', 'w-spout', fxDrop());
+      d.style.width = (22 * this.s).toFixed(0) + 'px'; d.style.height = (29 * this.s).toFixed(0) + 'px';
       d.style.transform = `translate3d(${(x * this.s).toFixed(0)}px,${(y * this.s).toFixed(0)}px,0)`;
       this.items.appendChild(d);
       const a = (Math.random() - .5) * 1.6, dist = (60 + Math.random() * 90) * this.s;
@@ -489,7 +493,7 @@ Object.assign(World, {
     }
   },
   zzz(c) {
-    const z = h('span', 'w-zzz', '💤');
+    const z = h('span', 'w-zzz', 'Z<small>z</small><small>z</small>');
     const x = c.x * this.s + c.size * this.s * .25, y = (c.y - c.size * .9) * this.s;
     z.style.fontSize = (Math.max(20, c.size * .45) * this.s).toFixed(0) + 'px';
     this.items.appendChild(z);
@@ -499,6 +503,23 @@ Object.assign(World, {
       { transform: `translate3d(${(x + 30).toFixed(0)}px,${(y - 70).toFixed(0)}px,0) scale(1.2)`, opacity: 0 },
     ], { duration: 2400, easing: 'ease-out' });
     an.onfinish = () => z.remove();
+  },
+  // Beine, Flügel, Flossen und Schwanz passend zur Bewegung
+  animFig(c, dt, now) {
+    const dist = Math.hypot(c.x - c.lx, c.y - c.ly);
+    c.lx = c.x; c.ly = c.y;
+    if (dist < c.size * 3) c.gp = (c.gp + dist / (c.size * c.fig.stride * .55)) % 1;
+    const mv = !c.sleep && dist / Math.max(dt, .001) > 4 ? 1 : 0;
+    c.amp += (mv - c.amp) * Math.min(1, dt * 6);
+    c.bt -= dt; if (c.bt < -.13) c.bt = 2 + Math.random() * 4;
+    c.pt += dt;
+    const fly = (c.beh === 'fly' || c.beh === 'flutter') && !c.sleep ? 1 : 0;
+    if (c.pt < (c.amp > .05 || fly || c.state === 'jump' ? 1 / 32 : 1 / 14)) return;
+    c.pt = 0;
+    Fig.pose(c.parts, {
+      gp: c.gp, amp: c.amp, t: now / 1000 + c.ph0, fly, wf: c.fig.wf * (c.boost > 0 ? 1.5 : 1),
+      hop: c.beh === 'hop' ? clamp(-c.off / (c.size * .32), 0, 1) : 0, sleep: c.sleep, blink: c.bt < 0,
+    });
   },
   drawFly(f) { f.el.style.transform = `translate3d(${(f.x * this.s).toFixed(1)}px,${(f.y * this.s).toFixed(1)}px,0)`; },
   drawCloud(c) { c.el.style.transform = `translate3d(${(c.x * this.s).toFixed(1)}px,${(c.y * this.s).toFixed(1)}px,0)`; },
@@ -520,8 +541,14 @@ Object.assign(World, {
     this.updateCam(dt, now);
     for (const c of this.creatures) {
       if (c.frozen) continue;
-      const moved = this.update(c, dt);
-      if (moved && this.visible(c.x, c.size + 200)) this.draw(c);
+      const moved = this.update(c, dt), vis = this.visible(c.x, c.size + 200);
+      if (moved && vis) this.draw(c);
+      if (vis && c.parts.length && !c.away) this.animFig(c, dt, now);
+    }
+    this.decoT += dt;
+    if (this.decoT > 1 / 12) {
+      this.decoT = 0;
+      for (const o of this.decos) if (o.parts.length && o.d.s === this.season && this.visible(o.d.x, 200)) Fig.pose(o.parts, { gp: 0, amp: 0, t: now / 1000, hop: 0, fly: 0, sleep: false, blink: false });
     }
     for (const c of this.clouds) {
       c.x += c.sp * dt * (c.rain ? .3 : 1);
@@ -583,8 +610,8 @@ Object.assign(World, {
     Sfx.splash();
     const x = c.x * this.s + (c.face > 0 ? .15 : -.15) * c.size * this.s, y = (c.y - c.size * .75) * this.s;
     for (let i = 0; i < 3; i++) {
-      const d = h('span', 'w-spout', '💦');
-      d.style.fontSize = (c.size * .45 * this.s).toFixed(0) + 'px';
+      const d = h('span', 'w-spout', fxDrop('#a5dcf7'));
+      d.style.width = (c.size * .22 * this.s).toFixed(0) + 'px'; d.style.height = (c.size * .29 * this.s).toFixed(0) + 'px';
       this.items.appendChild(d);
       const an = d.animate([
         { transform: `translate3d(${x.toFixed(0)}px,${y.toFixed(0)}px,0) scale(.3)`, opacity: 0 },
@@ -659,16 +686,16 @@ Object.assign(World, {
   buildFx(id) {
     const fx = this.fx; if (!fx) return;
     fx.innerHTML = '';
-    const cfg = { winter: { n: 36, kind: 'snow' }, herbst: { n: 12, kind: 'leaf', g: ['🍂', '🍁', '🍂'] }, fruehling: { n: 9, kind: 'petal', g: ['🌸'] } }[id];
+    const cfg = { winter: { n: 36, kind: 'snow' }, herbst: { n: 12, kind: 'leaf', g: ['#e07b24', '#d1452c', '#f2b632', '#b45309'] }, fruehling: { n: 9, kind: 'petal', g: ['#fbcfe8'] } }[id];
     if (!cfg) return;
     for (let i = 0; i < cfg.n; i++) {
-      const p = h('i', 'fx ' + cfg.kind), b = h('b', '', cfg.g ? pick(cfg.g) : '');
+      const p = h('i', 'fx ' + cfg.kind), b = h('b', '', cfg.kind === 'leaf' ? fxLeaf(pick(cfg.g)) : cfg.kind === 'petal' ? fxPetal() : '');
       const dur = (cfg.kind === 'snow' ? 7 : 10) + Math.random() * 6, sw = 2 + Math.random() * 2.5;
       p.style.left = (Math.random() * 100).toFixed(1) + '%';
       p.style.animationDuration = dur.toFixed(1) + 's'; p.style.animationDelay = (-Math.random() * dur).toFixed(1) + 's';
       b.style.animationDuration = sw.toFixed(1) + 's'; b.style.animationDelay = (-Math.random() * sw).toFixed(1) + 's';
       if (cfg.kind === 'snow') { const z = (4 + Math.random() * 7).toFixed(1) + 'px'; b.style.width = z; b.style.height = z; b.style.opacity = (.65 + Math.random() * .35).toFixed(2); }
-      else b.style.fontSize = (cfg.kind === 'leaf' ? 18 + Math.random() * 12 : 13 + Math.random() * 8).toFixed(0) + 'px';
+      else { const z = (cfg.kind === 'leaf' ? 18 + Math.random() * 12 : 12 + Math.random() * 7).toFixed(0) + 'px'; b.style.width = z; b.style.height = z; }
       p.appendChild(b); fx.appendChild(p);
     }
   },
@@ -718,12 +745,12 @@ Object.assign(World, {
     const mid = (x0 + x1) / 2;
     if (this.groundAt(mid) === null) { for (let i = 0; i < 3; i++) setTimeout(() => this.splash(rand(x0, x1), 625, i === 0), i * 300); return; }
     // Blumen wachsen für eine Weile (im Herbst Pilze, im Winter ein Schneemann)
-    const FL = { fruehling: ['🌷', '🌸', '🌼', '🌷', '🌺'], sommer: ['🌼', '🌻', '🌸', '🌺', '🌻'], herbst: ['🍄', '🍄', '🍂', '🍁'], winter: ['⛄'] };
+    const FL = { fruehling: ['tulpe', 'bluete', 'margerite', 'tulpe', 'zauberbluete'], sommer: ['margerite', 'sonnenblume', 'bluete', 'zauberbluete', 'margerite'], herbst: ['pilze', 'pilz', 'pilze', 'laub'], winter: ['schneemann'] };
     const n = snow ? 1 : rand(3, 5), fl = FL[this.season] || FL.sommer;
     for (let i = 0; i < n; i++) {
       const x = snow ? mid : rand(x0 - 60, x1 + 60), y = this.groundAt(x);
       if (y === null) continue;
-      const f = h('span', 'w-flower', pick(fl));
+      const f = h('span', 'w-flower', Fig.html(pick(fl)));
       const sz = snow ? 110 : rand(48, 70);
       f.style.fontSize = (sz * this.s).toFixed(0) + 'px';
       f.style.transform = `translate3d(${(x * this.s).toFixed(0)}px,${(y * this.s).toFixed(0)}px,0) translate(-50%,-100%)`;
@@ -763,7 +790,7 @@ Object.assign(World, {
     this.hunt = { c, t: setTimeout(() => this.huntHelp(), 25000) };
     $('#btn-hunt').classList.add('on');
     const b = $('.w-hunt', this.el);
-    $('.he', b).textContent = c.d.e; $('.ht', b).textContent = 'Wo ist ' + c.d.the + '?';
+    $('.he', b).innerHTML = Fig.svg(figFor(c.d)); $('.ht', b).textContent = 'Wo ist ' + c.d.the + '?';
     b.classList.remove('hidden');
     Sfx.chime(true);
     Speech.say([WORLD_LINES.huntStart, `Wo ist ${c.d.the}?`]);

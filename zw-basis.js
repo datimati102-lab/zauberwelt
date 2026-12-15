@@ -1,7 +1,7 @@
 /* Zauberwelt – Grundlagen: Helfer, Spielstand, Geräusche, Stimme, Effekte */
 'use strict';
 
-const APP_VERSION = '2.1.1 · 2026-12-08';
+const APP_VERSION = '2.2 · 2026-12-15';
 
 /* ================= Helfer ================= */
 const $ = (s, r = document) => r.querySelector(s);
@@ -28,14 +28,27 @@ const IS_ANDROID = /Android/i.test(navigator.userAgent);
 const IS_IOS = !IS_ANDROID && (/iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
 
 /* ================= Spielstand ================= */
-const AREAS = ['zahlen', 'rechnen', 'buchstaben', 'silben', 'formen', 'raum', 'passt', 'geschichten', 'zeit', 'gedaechtnis'];
-const ROUND = 5;
-const DEFAULT_SKILL = { zahlen: 1.8, rechnen: 1.0, buchstaben: 1.0, silben: 1.0, formen: 1.8, raum: 1.0, passt: 1.3, geschichten: 1.0, zeit: 1.0, gedaechtnis: 1.0 };
+const AREAS = ['zahlen', 'rechnen', 'buchstaben', 'formen', 'raum', 'passt', 'zeit', 'gedaechtnis'];
+const ROUND = 7;
+const DEFAULT_SKILL = { zahlen: 1.8, rechnen: 1.0, buchstaben: 1.0, formen: 1.8, raum: 1.0, passt: 1.3, zeit: 1.0, gedaechtnis: 1.0 };
+// Version 2.2: Silben gehören jetzt zu den Buchstaben, Bildergeschichten zu den Jahreszeiten
+const MERGED_AREAS = [['silben', 'buchstaben'], ['geschichten', 'zeit']];
+function mergeArea(p, from, to) {
+  const has = o => o && typeof o === 'object' && from in o;
+  if (![p.skill, p.auto, p.fixed, p.stats].some(has)) return;
+  const sf = has(p.stats) && p.stats[from], st = p.stats && p.stats[to];
+  const nf = (sf && +sf.n) || 0, nt = (st && +st.n) || 0;
+  const kf = has(p.skill) ? +p.skill[from] : NaN, kt = p.skill ? +p.skill[to] : NaN;
+  // Fähigkeit: Mittel nach Anzahl gespielter Aufgaben (wer nur Silben gespielt hat, behält diesen Wert)
+  if (nf > 0 && isFinite(kf)) p.skill[to] = isFinite(kt) && nt > 0 ? Math.round((kt * nt + kf * nf) / (nt + nf) * 100) / 100 : kf;
+  if (sf && st && typeof st === 'object') { st.n = nt + nf; st.first = ((+st.first) || 0) + ((+sf.first) || 0); }
+  for (const o of [p.skill, p.auto, p.fixed, p.stats]) if (has(o)) delete o[from];
+}
 const per = f => Object.fromEntries(AREAS.map(a => [a, f(a)]));
 function newProfile(name = '') {
   return {
     id: 'k' + Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36),
-    name, buddy: '', setupDone: false, world: [], rounds: 0, nameClip: '',
+    name, buddy: '', setupDone: false, world: [], rounds: 0, nameClip: '', nameOwn: false,
     skill: { ...DEFAULT_SKILL }, auto: per(() => true), fixed: per(() => 2),
     stats: per(() => ({ n: 0, first: 0 })), cam: null, night: false, found: 0, season: '', seasonDay: '',
   };
@@ -47,6 +60,7 @@ function fillProfile(p) {
     if (d[k] === null) { if (p[k] !== null && typeof p[k] !== 'number') p[k] = null; continue; }
     if (typeof p[k] !== typeof d[k] || (typeof d[k] === 'object' && (!p[k] || Array.isArray(d[k]) !== Array.isArray(p[k])))) p[k] = d[k];
   }
+  for (const [from, to] of MERGED_AREAS) mergeArea(p, from, to);
   for (const a of AREAS) {
     if (typeof p.skill[a] !== 'number' || !isFinite(p.skill[a])) p.skill[a] = DEFAULT_SKILL[a];
     if (typeof p.auto[a] !== 'boolean') p.auto[a] = true;
@@ -233,7 +247,7 @@ const Voice = {
   },
   prepare(parts) {
     if (!this.ready || CFG.voiceMode !== 'lotta') return;
-    for (const p of [].concat(parts || [])) { const t = typeof p === 'string' ? p : p && (p.name && !S.nameClip ? lottaName() : p.t); if (t && this.has(t)) this.decode(t); }
+    for (const p of [].concat(parts || [])) { const t = typeof p === 'string' ? p : p && (p.name ? (ownName() ? '' : lottaName()) : p.t); if (t && this.has(t)) this.decode(t); }
   },
   play(buf, tok) {
     return new Promise(res => {
@@ -359,8 +373,9 @@ const Speech = {
       }
       if (p.name) {
         if (!CFG.voice) continue;
-        // Reihenfolge: eigene Aufnahme der Eltern, sonst Lotta (wenn sie den Namen kennt), sonst die Gerätestimme
-        const nb = await this.nameClip(), lt = !nb && lotta ? lottaName() : '';
+        // Reihenfolge: Lotta (wenn sie den Namen kennt), sonst die eigene Aufnahme der Eltern, sonst die Gerätestimme.
+        // Im Elternbereich kann man die eigene Aufnahme vorziehen.
+        const nb = ownName() ? await this.nameClip() : null, lt = !nb && lotta ? lottaName() : '';
         if (nb && tok === this.token) { await sleep(40); await Voice.play(nb, tok); await sleep(60); }
         else if (lt) { const buf = await Voice.decode(lt); if (tok === this.token) await Voice.play(buf, tok); await sleep(60); }
         else if (!nb && CFG.voiceMode === 'system' && (S.name || '').trim() && SysTTS.supported) await SysTTS.speak(S.name.trim(), tok);
@@ -384,6 +399,8 @@ const Speech = {
   },
 };
 // Kann der Name gesagt werden? (eigene Aufnahme, Lotta kennt den Namen, oder die Gerätestimme liest ihn vor)
+// Eigene Aufnahme verwenden? Nur wenn Lotta den Namen nicht sagen kann oder die Eltern es so eingestellt haben
+const ownName = () => !!S.nameClip && (!!S.nameOwn || !lottaName());
 const canName = () => !!S.nameClip || (CFG.voice && !!lottaName()) || (CFG.voiceMode === 'system' && !!(S.name || '').trim());
 const hello = () => canName() ? ['Hallo,', { name: true }] : ['Hallo!'];
 function unlockAudio() { Sfx.unlock(); if (CFG.voiceMode === 'system') SysTTS.unlock(); }

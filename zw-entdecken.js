@@ -557,13 +557,6 @@ Object.assign(GEN, {
 
 /* ================= Aufgabenmischung der neuen Bereiche ================= */
 Object.assign(TYPES, {
-  silben: [
-    { syl_clap: 4, syl_join: 1 },
-    { syl_clap: 3, syl_join: 2, syl_tap: 1 },
-    { syl_clap: 1, syl_join: 2, syl_tap: 3, syl_find: 1 },
-    { syl_join: 2, syl_tap: 3, syl_find: 2 },
-    { syl_join: 2, syl_tap: 2, syl_find: 3 },
-  ],
   raum: [
     { pos_place: 3, pos_who: 3 },
     { pos_place: 3, pos_who: 3, pos_move: 2 },
@@ -571,18 +564,12 @@ Object.assign(TYPES, {
     { pos_place: 3, pos_who: 3, pos_move: 1, pos_grid: 3 },
     { pos_place: 3, pos_who: 3, pos_move: 1, pos_grid: 3 },
   ],
-  geschichten: [
-    { story_next: 4, story_order: 1 },
-    { story_next: 2, story_order: 3 },
-    { story_next: 1, story_order: 4 },
-    { story_next: 1, story_order: 4 },
-    { story_next: 1, story_order: 4 },
-  ],
+  // Jahreszeiten, Monate und Bildergeschichten (seit Version 2.2 ein Bereich: alles rund um „was kommt danach?“)
   zeit: [
-    { season_which: 3, season_item: 3 },
-    { season_which: 2, season_item: 2, season_next: 2, month_song: 2 },
-    { season_which: 1, season_item: 2, season_next: 2, month_song: 2, month_next: 1, year_facts: 1 },
-    { season_item: 1, season_next: 1, month_song: 1, month_next: 3, month_season: 2, year_facts: 1 },
-    { season_next: 1, month_next: 3, month_season: 3, year_facts: 1 },
+    { season_which: 3, season_item: 3, story_next: 3 },
+    { season_which: 2, season_item: 2, season_next: 2, month_song: 2, story_next: 2, story_order: 2 },
+    { season_which: 1, season_item: 2, season_next: 2, month_song: 2, month_next: 1, year_facts: 1, story_next: 1, story_order: 3 },
+    { season_item: 1, season_next: 1, month_song: 1, month_next: 3, month_season: 2, year_facts: 1, story_next: 1, story_order: 3 },
+    { season_next: 1, month_next: 3, month_season: 3, year_facts: 1, story_order: 3 },
   ],
 });

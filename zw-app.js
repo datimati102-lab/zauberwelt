@@ -6,7 +6,7 @@ const praise = () => canName() && Math.random() < .3 ? [pick(PRAISE_NAME), { nam
 /* ================= Spielrunde ================= */
 const G = {
   active: false, rid: 0, area: null, curArea: null, idx: 0, tries: 0, busy: false, task: null,
-  last: [], lastAreas: [], leveled: false, correctEl: null, tips: {}, nudgeT: 0,
+  last: [], lastAreas: [], leveled: false, correctEl: null, tips: {}, nudgeT: 0, boost: {}, streak: 0, bands: {},
   get stage() { return $('#stage'); },
   get answers() { return $('#answers'); },
   tip(key, text) { this.tips[key] = (this.tips[key] || 0) + 1; return this.tips[key] <= 2 ? [text] : []; },
@@ -19,8 +19,9 @@ const G = {
   },
   start(area) {
     this.active = true; this.rid++; this.area = area; this.idx = 0; this.last = []; this.lastAreas = []; this.leveled = false;
+    this.boost = {}; this.streak = 0; this.bands = {};
     document.body.dataset.area = area;
-    $('#prompt-buddy').textContent = buddy().e;
+    showBuddy($('#prompt-buddy'), buddy().fig);
     World.stop();
     show('scr-game'); this.renderStars();
     // Zurück-Taste (Android) bzw. Wischgeste (iPad) führt aus dem Spiel zurück in die Zauberwelt
@@ -34,6 +35,11 @@ const G = {
     this.lastAreas.push(a);
     const d = taskD(a, this.idx), type = chooseType(a, d, this.last);
     this.last.push(type);
+    // sichtbar und hörbar machen, wenn es in dieser Runde schwerer wird
+    const bd = band(d), up = !!this.bands[a] && bd > this.bands[a];
+    this.bands[a] = bd;
+    if (up) intro = [...intro, pick(HARDER)];
+    this.showLevel(bd, up);
     this.curArea = a; this.tries = 0; this.busy = false; this.correctEl = null;
     const st = this.stage, an = this.answers;
     st.innerHTML = ''; an.innerHTML = '';
@@ -94,6 +100,14 @@ const G = {
       this.armNudge();
     }
   },
+  // kleine Treppe neben den Sternen: wie schwer die Aufgabe gerade ist (Stufe 1 … 5)
+  showLevel(b, up) {
+    const m = $('#lvlm'); if (!m) return;
+    if (!m.children.length) for (let i = 1; i <= 5; i++) m.appendChild(h('i', 'l' + i));
+    [...m.children].forEach((x, i) => x.classList.toggle('on', i < b));
+    m.setAttribute('aria-label', 'Stufe ' + b);
+    if (up) { const x = m.children[b - 1]; x.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.7)' }, { transform: 'scale(1)' }], { duration: 700, easing: 'ease-out' }); burst(x, 6, ['⭐', '✨']); Sfx.chime(true); }
+  },
   renderStars(pop) {
     const box = $('#stars'); box.innerHTML = '';
     for (let i = 0; i < ROUND; i++) {
@@ -120,7 +134,7 @@ function unlockNext() {
   const next = WORLD.find(w => !have.has(w.id));
   if (next) { S.world.push(next.id); return next; }
   const b = pick(BONUS), p = World.bonusSpot();
-  const item = { id: 'b' + Date.now().toString(36), e: b.e, n: b.n, msg: b.msg, x: p.x, y: p.y, size: rand(52, 66), anim: 'sway', v: 2 };
+  const item = { id: 'b' + Date.now().toString(36), e: b.e, f: b.f, n: b.n, msg: b.msg, x: p.x, y: p.y, size: rand(52, 66), anim: 'sway', v: 2 };
   S.world.push(item);
   return item;
 }
@@ -135,7 +149,7 @@ const Reward = {
     confetti(); Sfx.fanfare();
     await sleep(500);
     if (this.opened) return;
-    Speech.say([...(canName() ? ['Super gemacht,', { name: true }] : ['Super gemacht!']), 'Du hast fünf Sterne gesammelt!', leveled ? 'Du wirst immer besser!' : '', 'Tippe auf das Geschenk!']);
+    Speech.say([...(canName() ? ['Super gemacht,', { name: true }] : ['Super gemacht!']), 'Du hast sieben Sterne gesammelt!', leveled ? 'Du wirst immer besser!' : '', 'Tippe auf das Geschenk!']);
   },
   async open() {
     if (this.opened || !this.item) return;
@@ -146,7 +160,7 @@ const Reward = {
     burst(gift, 26);
     gift.classList.add('hidden'); $('#rw-tap').classList.add('hidden');
     const it = this.item, total = WORLD.length, have = S.world.filter(x => typeof x === 'string').length;
-    $('#rw-emoji').textContent = it.e; $('#rw-name').textContent = it.n;
+    showBuddy($('#rw-emoji'), figFor(it), true); $('#rw-name').textContent = it.n;
     $('#rw-count').textContent = typeof it === 'object' && WORLD_BY_ID[it.id] ? `${have} von ${total} Bewohnern` : 'Extra-Blume';
     $('#rw-item').classList.remove('hidden');
     Sfx.pop();
@@ -164,7 +178,7 @@ const Reward = {
     if (it.special === 'rainbow') { World.reveal(it.id); Sfx.magic(); }
     else if (target) {
       const to = target.getBoundingClientRect();
-      const fl = h('div', 'flyer', it.e);
+      const fl = h('div', 'flyer', Fig.svg(figFor(it)));
       fl.style.cssText = `left:${from.left}px;top:${from.top}px;width:${from.width}px;height:${from.height}px;font-size:${from.height * .9}px`;
       $('#fx').appendChild(fl);
       const dx = (to.left + to.width / 2) - (from.left + from.width / 2), dy = (to.top + to.height / 2) - (from.top + from.height / 2);
@@ -187,13 +201,22 @@ const Reward = {
 
 /* ================= Bildschirme ================= */
 function show(id) { $$('.screen').forEach(s => s.classList.toggle('active', s.id === id)); }
+// gezeichnete Figur in ein Element setzen (nur neu zeichnen, wenn sie sich ändert) und im Stand bewegen
+function showBuddy(el, id, fill) {
+  if (!el) return;
+  const key = id + (fill ? ':f' : '');
+  if (el.dataset.fig === key && el.firstElementChild) return;
+  el.dataset.fig = key;
+  el.innerHTML = fill ? Fig.svg(id) : Fig.html(id);
+  FigLive.add(el, id);
+}
 function possessive(n) { return /[sßxzSXZ]$/.test(n) ? n + '’' : n + 's'; }
 function worldTitle() { return S.name ? `${possessive(S.name)} Zauberwelt` : 'Deine Zauberwelt'; }
 function updateTexts() {
   $('#home-title').textContent = worldTitle();
   $('#start-title').textContent = S.setupDone ? worldTitle() : 'Zauberwelt';
-  $('#start-buddy').textContent = S.buddy ? buddy().e : '🦄';
-  $('#home-buddy').textContent = buddy().e;
+  showBuddy($('#start-buddy'), S.buddy ? buddy().fig : 'einhorn');
+  showBuddy($('#home-buddy'), buddy().fig);
   renderKids();
 }
 function buildTiles() {
@@ -228,7 +251,7 @@ const Buddy = {
     const grid = $('#buddy-grid'); grid.innerHTML = '';
     $('#btn-buddy-ok').classList.toggle('hidden', !this.sel);
     BUDDIES.forEach(b => {
-      const c = h('button', 'bcard' + (b.id === this.sel ? ' sel' : ''), `<span class="be">${b.e}</span><span class="bn">${b.name}</span>`);
+      const c = h('button', 'bcard' + (b.id === this.sel ? ' sel' : ''), `<span class="be">${Fig.html(b.fig)}</span><span class="bn">${b.name}</span>`);
       onTap(c, () => {
         this.sel = b.id;
         $$('.bcard', grid).forEach(x => x.classList.toggle('sel', x === c));
@@ -257,7 +280,7 @@ function renderKids() {
   box.innerHTML = '';
   list.forEach(p => {
     const b = BUDDIES.find(x => x.id === p.buddy) || BUDDIES[0];
-    const k = h('button', 'kid' + (p.id === S.id ? ' on' : ''), `<span class="ke">${b.e}</span><span class="kn">${esc(p.name || 'Kind')}</span>`);
+    const k = h('button', 'kid' + (p.id === S.id ? ' on' : ''), `<span class="ke">${Fig.html(b.fig)}</span><span class="kn">${esc(p.name || 'Kind')}</span>`);
     k.type = 'button';
     onTap(k, () => { if (p.id !== S.id) { switchProfile(p.id); World.initCam(); Speech.nameBuf = null; Sfx.tap(); updateTexts(); } });
     box.appendChild(k);
@@ -268,13 +291,11 @@ function renderKids() {
 const LEVEL_DESC = {
   zahlen: ['Zählen bis 5', 'bis 8, Würfelbilder', 'bis 12, Zahlenreihen', 'bis 16, Nachbarzahlen', 'bis 20, rückwärts'],
   rechnen: ['Plus und Minus bis 4', 'bis 6, zwei Würfel', 'bis 8, erste Rechnungen', 'bis 10, Minus-Rechnungen', 'Verdoppeln, Zehner bis 20'],
-  buchstaben: ['A E I O U M L S T H', '+ B D F K N P R W Z, Reime', '+ G J, kleine Buchstaben', 'mehr kleine Buchstaben', '+ ähnliche Buchstaben'],
+  buchstaben: ['A E I O U M L S T H, Silben klatschen', '+ B D F K N P R W Z, Reime, Silben zusammensetzen', '+ G J, kleine Buchstaben, selbst klatschen', 'mehr kleine Buchstaben, 4 Silben', '+ ähnliche Buchstaben, längstes Wort'],
   formen: ['4 Farben, Schatten', '7 Farben, Muster', 'Farbe + Form, Ecken', 'Formen zählen', 'knifflige Muster'],
   passt: ['Tiere, Obst, Farben', '+ Zahl oder Buchstabe', '+ Mengen, Anlaute', 'ähnliche Gruppen', 'ähnliche Zeichen (0 und O)'],
-  silben: ['mitklatschen, bis 3 Silben', '+ Wörter zusammensetzen', 'selbst klatschen', '+ 4 Silben, Bild suchen', 'längstes Wort finden'],
   raum: ['auf und unter', '+ links und rechts, Bewegungen', '+ zwischen, ganz links, 4 Felder', 'zwei Aufträge, 9 Felder', 'Reihen mit 5 Tieren'],
-  geschichten: ['Was passiert als Nächstes?', '3 Bilder ordnen, Anfang ist da', '3 Bilder ordnen', '4 Bilder ordnen', '4 Bilder + ein falsches Bild'],
-  zeit: ['Jahreszeiten erkennen', '+ Reihenfolge, Monate mitsprechen', '+ Monat danach, Fragen zum Jahr', '+ Monat und Jahreszeit', 'Monat davor und danach'],
+  zeit: ['Jahreszeiten, was passiert als Nächstes?', '+ Monate mitsprechen, 3 Bilder ordnen', '+ Monat danach, Fragen zum Jahr', '+ Monat und Jahreszeit, 4 Bilder ordnen', 'Monat davor und danach, Bilder mit Störbild'],
   gedaechtnis: ['3 Paare, 3 Dinge merken', '4 Paare, Töne nachspielen', '5 Paare', '6 Paare, schneller', 'ähnliche Tiere, 5 Töne'],
 };
 const Parents = {
@@ -395,8 +416,12 @@ Parents.nameStatus = function () {
   $('#p-recplay').classList.toggle('hidden', !canName());
   $('#p-recdel').classList.toggle('hidden', !S.nameClip);
   $('#p-rec').textContent = S.nameClip ? '🎙️ Neu' : '🎙️ Aufnehmen';
+  const both = !!S.nameClip && lt;
+  $('#p-nameown-row').classList.toggle('hidden', !both);
+  $('#p-nameown').checked = !!S.nameOwn;
   let t;
-  if (S.nameClip) t = `Eure Aufnahme wird verwendet.${known ? ' Mit ✕ löschen, dann sagt Lotta den Namen selbst.' : ''}`;
+  if (both) t = S.nameOwn ? `Eure Aufnahme wird verwendet. Lotta kennt „${nm}“ auch: Schalter aus, dann sagt sie den Namen selbst.` : `✓ Lotta sagt „${nm}“ selbst. Eure Aufnahme ist gespeichert und wird nur verwendet, wenn der Schalter an ist.`;
+  else if (S.nameClip) t = `Eure Aufnahme wird verwendet.${known && CFG.voiceMode === 'lotta' ? ' Lotta kennt den Namen auch, sobald ihre Stimme geladen ist.' : ''}`;
   else if (!nm) t = 'Oben den Namen eintragen, dann sagt Lotta ihn, wenn sie ihn kennt.';
   else if (lt) t = `✓ Lotta sagt „${nm}“ selbst. Klingt es falsch? Dann hier einsprechen.`;
   else if (known && CFG.voiceMode === 'lotta') t = `Lotta kennt „${nm}“, ihre Stimme ist aber noch nicht geladen.`;
@@ -446,6 +471,7 @@ function setupParents() {
   onTap($('#p-test'), testVoice);
   onTap($('#p-rec'), () => Parents.record());
   onTap($('#p-recplay'), () => { unlockAudio(); Speech.say(['Hallo,', { name: true }]); });
+  $('#p-nameown').addEventListener('change', e => { S.nameOwn = e.target.checked; save(); Speech.nameBuf = null; Parents.nameStatus(); unlockAudio(); Speech.say(['Hallo,', { name: true }]); });
   onTap($('#p-recdel'), () => { if (confirm('Aufnahme löschen?')) { S.nameClip = ''; Speech.nameBuf = null; save(); Parents.fill(); } });
   onTap($('#p-close'), () => Parents.close());
   onTap($('#p-buddy'), () => { Parents.close(false); Buddy.show(); });
@@ -457,7 +483,7 @@ function setupParents() {
   });
   onTap($('#p-reset'), () => {
     if (!confirm(`Wirklich den Fortschritt von ${S.name || 'diesem Kind'} löschen? Die Zauberwelt wird wieder leer.`)) return;
-    const keep = { id: S.id, name: S.name, buddy: S.buddy, setupDone: S.setupDone, nameClip: S.nameClip };
+    const keep = { id: S.id, name: S.name, buddy: S.buddy, setupDone: S.setupDone, nameClip: S.nameClip, nameOwn: S.nameOwn };
     const fresh = Object.assign(newProfile(), keep);
     DB.profiles[DB.profiles.indexOf(S)] = fresh; S = fresh; save();
     World.initCam(); Parents.fill(); toast('Fortschritt gelöscht');
@@ -565,6 +591,8 @@ function init() {
   onTap($('#prompt-buddy'), () => G.repeat());
   onTap($('#rw-gift'), () => Reward.open());
 
+  // Schmuck auf dem Startbildschirm: gezeichnete Figuren
+  $$('.deco[data-fig]').forEach(d => showBuddy(d, d.dataset.fig));
   World.initCam();
   updateTexts();
   show('scr-start');
@@ -585,7 +613,7 @@ function corpus(reps = 30) {
   add(NUM.slice(1)); add(PRAISE); add(PRAISE_NAME); add(WRONG); add(MEMO_YES);
   add(['Schau mal, ich helfe dir!', 'Schau, hier ist es!', 'Was möchtest du spielen?', 'Was möchtest du jetzt spielen?', 'Tippe auf ein Spiel!', 'Hallo!', 'Hallo,',
     'Schön, dass du wieder da bist.', 'Wer soll mit dir spielen? Tippe auf einen Freund.', 'Tippe auf den grünen Haken!',
-    'Super gemacht!', 'Super gemacht,', 'Du hast fünf Sterne gesammelt!', 'Du wirst immer besser!', 'Tippe auf das Geschenk!',
+    'Super gemacht!', 'Super gemacht,', 'Du hast sieben Sterne gesammelt!', ...HARDER, 'Du wirst immer besser!', 'Tippe auf das Geschenk!',
     'Wow! Jetzt ist deine Zauberwelt komplett!', 'Es wachsen aber noch mehr Blumen.', 'Wie viele Fische siehst du?']);
   Object.values(AREA_META).forEach(m => add(m.intro));
   BUDDIES.forEach(b => { add(b.intro); add(`Juhu! ${b.name} spielt mit dir.`); });

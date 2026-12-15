@@ -2,9 +2,9 @@
 // Beim ersten Öffnen werden alle Dateien einer Version gemeinsam auf dem Gerät abgelegt; danach startet das Spiel auch ohne Internet.
 // Bei einer neuen Version (VERSION ändert sich) wird im Hintergrund alles neu geladen; beim nächsten Start ist sie da.
 // Die Stimmpakete (stimme-…) speichert die Spielseite selbst, damit sie nur einmal geladen werden.
-const VERSION = '2.1.1-2026-12-08';
+const VERSION = '2.2-2026-12-15';
 const CACHE = 'zauberwelt-' + VERSION;
-const FILES = ['./', './index.html', './app.css', './zw-basis.js', './zw-inhalt.js', './zw-aufgaben.js', './zw-entdecken.js', './zw-welt.js', './zw-app.js',
+const FILES = ['./', './index.html', './app.css', './zw-basis.js', './zw-inhalt.js', './zw-aufgaben.js', './zw-entdecken.js', './zw-figuren.js', './zw-dinge.js', './zw-welt.js', './zw-app.js',
   './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', event => {

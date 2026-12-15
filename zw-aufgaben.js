@@ -3,20 +3,29 @@
 
 /* ================= Schwierigkeit ================= */
 // Jeder Bereich hat einen Wert zwischen 1 und 5,99 (die ganze Zahl ist die „Stufe“).
-// Innerhalb einer Runde mit 5 Sternen wird jede Aufgabe ein kleines Stück schwerer als die vorige.
-const RAMP = [-0.45, -0.2, 0.05, 0.3, 0.55];
+// Innerhalb einer Runde mit 7 Sternen wird jede Aufgabe ein Stück schwerer als die vorige.
+const RAMP = [-0.45, -0.3, -0.15, 0, 0.15, 0.3, 0.45];
 const SKILL_MAX = 5.99;
 const band = d => clamp(Math.floor(d), 1, 5);
 const nOpts = d => d < 2.4 ? 3 : 4;
-function baseSkill(a) { return S.auto[a] ? S.skill[a] : clamp(S.fixed[a], 1, 5) + 0.5; }
-function taskD(a, idx) { return clamp(baseSkill(a) + RAMP[clamp(idx, 0, RAMP.length - 1)], 1, SKILL_MAX); }
-// Lernen: auf Anhieb richtig → etwas schwerer; mit Hilfe → etwas leichter
+// Schwierigkeit einer Aufgabe: Grundwert + Steigerung in der Runde + Schwung aus den Antworten dieser Runde.
+// Bei fester Stufe (Elternbereich) bleibt sie in dieser Stufe.
+function taskD(a, idx) {
+  const r = RAMP[clamp(idx, 0, RAMP.length - 1)];
+  if (!S.auto[a]) { const lv = clamp(Math.round(S.fixed[a]) || 2, 1, 5); return clamp(lv + .5 + r, lv, Math.min(SKILL_MAX, lv + .99)); }
+  return clamp(S.skill[a] + r + ((G.boost && G.boost[a]) || 0), 1, SKILL_MAX);
+}
+// Lernen: auf Anhieb richtig → schwerer (mehrmals hintereinander richtig → deutlich schwerer), Fehler oder Hilfe → leichter
 function record(a, tries) {
   const st = S.stats[a]; st.n++; if (tries === 0) st.first++;
   if (S.auto[a]) {
-    const old = S.skill[a], delta = tries === 0 ? 0.13 : tries === 1 ? -0.04 : -0.18;
+    const old = S.skill[a], delta = tries === 0 ? 0.15 : tries === 1 ? -0.05 : -0.2;
     S.skill[a] = Math.round(clamp(old + delta, 1, SKILL_MAX) * 100) / 100;
     if (Math.floor(S.skill[a]) > Math.floor(old)) G.leveled = true;
+    // Schwung nur für diese Runde
+    const b = G.boost[a] || 0;
+    if (tries === 0) { G.streak++; G.boost[a] = Math.min(1.2, b + (G.streak >= 3 ? .3 : .2)); }
+    else { G.streak = 0; G.boost[a] = Math.max(-1.2, b - (tries === 1 ? .3 : .6)); }
   }
   save();
 }
@@ -968,12 +977,13 @@ const TYPES = {
     { plusobj: 1, minus: 2, hide: 2, dice2: 1, plusnum: 3, minusnum: 1 },
     { minus: 1, hide: 2, dice2: 1, plusnum: 4, minusnum: 3 },
   ],
+  // Buchstaben und Silben (seit Version 2.2 ein Bereich)
   buchstaben: [
-    { findletter: 3, anlaut: 3, picword: 2, namefirst: 1 },
-    { findletter: 2, anlaut: 3, picword: 2, rhyme: 2, namefirst: 1 },
-    { findletter: 2, anlaut: 3, picword: 3, rhyme: 2, lower: 1, namefirst: 1 },
-    { findletter: 1, anlaut: 3, picword: 3, rhyme: 2, lower: 2, namefirst: 1 },
-    { findletter: 1, anlaut: 3, picword: 3, rhyme: 2, lower: 3 },
+    { findletter: 3, anlaut: 3, picword: 1, namefirst: 1, syl_clap: 3, syl_join: 1 },
+    { findletter: 2, anlaut: 3, picword: 2, rhyme: 2, namefirst: 1, syl_clap: 2, syl_join: 1, syl_tap: 1 },
+    { findletter: 1, anlaut: 3, picword: 2, rhyme: 2, lower: 1, namefirst: 1, syl_clap: 1, syl_join: 1, syl_tap: 2, syl_find: 1 },
+    { findletter: 1, anlaut: 2, picword: 3, rhyme: 2, lower: 2, namefirst: 1, syl_join: 1, syl_tap: 2, syl_find: 2 },
+    { findletter: 1, anlaut: 2, picword: 3, rhyme: 2, lower: 3, syl_join: 1, syl_tap: 1, syl_find: 2 },
   ],
   formen: [
     { color: 3, shape: 3, pattern: 1, size: 2, shadow: 2 },

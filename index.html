@@ -21,14 +21,14 @@
 
 <!-- Start -->
 <section id="scr-start" class="screen">
-  <span class="deco" style="left:7%;top:12%;font-size:9vmin">🌈</span>
+  <span class="deco" style="left:7%;top:12%;font-size:9vmin" data-fig="regenbogen"></span>
   <span class="deco" style="right:9%;top:16%;font-size:7vmin;animation-delay:-1s">⭐</span>
-  <span class="deco" style="left:12%;bottom:14%;font-size:8vmin;animation-delay:-2s">🐠</span>
-  <span class="deco" style="right:12%;bottom:12%;font-size:8vmin;animation-delay:-3s">🦋</span>
+  <span class="deco" style="left:12%;bottom:14%;font-size:8vmin;animation-delay:-2s" data-fig="fisch"></span>
+  <span class="deco" style="right:12%;bottom:12%;font-size:8vmin;animation-delay:-3s" data-fig="schmetterling"></span>
   <span class="deco" style="left:30%;top:6%;font-size:5vmin;animation-delay:-1.5s">✨</span>
-  <span class="deco" style="right:30%;bottom:6%;font-size:6vmin;animation-delay:-2.5s">🌸</span>
+  <span class="deco" style="right:30%;bottom:6%;font-size:6vmin;animation-delay:-2.5s" data-fig="bluete"></span>
   <div class="start-inner">
-    <div class="start-buddy" id="start-buddy">🦄</div>
+    <div class="start-buddy" id="start-buddy"></div>
     <h1 class="logo grad-text" id="start-title">Zauberwelt</h1>
     <div class="kids hidden" id="start-kids"></div>
     <button class="big-play" id="btn-play" aria-label="Spielen">
@@ -74,7 +74,7 @@
     <div class="w-regions" id="w-regions"></div>
   </div>
   <nav class="home-bar" id="home-bar">
-    <button class="buddy-btn" id="home-buddy" aria-label="Begleiter">🦄</button>
+    <button class="buddy-btn" id="home-buddy" aria-label="Begleiter"></button>
   </nav>
 </section>
 
@@ -82,10 +82,10 @@
 <section id="scr-game" class="screen">
   <header class="game-top">
     <button class="round-btn" id="btn-home" aria-label="Zur Zauberwelt">🏠</button>
-    <div class="stars" id="stars"></div>
+    <div class="hud"><div class="stars" id="stars"></div><div class="lvlm" id="lvlm" role="img" aria-label="Stufe"></div></div>
     <button class="round-btn" id="btn-repeat" aria-label="Nochmal hören">🔊</button>
   </header>
-  <div class="prompt"><span class="prompt-buddy" id="prompt-buddy">🦄</span><div class="bubble" id="bubble"></div></div>
+  <div class="prompt"><span class="prompt-buddy" id="prompt-buddy"></span><div class="bubble" id="bubble"></div></div>
   <main class="stage" id="stage"></main>
   <div class="answers" id="answers"></div>
 </section>
@@ -111,13 +111,14 @@
     <div class="prow"><span>Name</span><input type="text" id="p-name" maxlength="20" autocomplete="off" autocorrect="off" spellcheck="false"></div>
     <div class="prow"><span>Name sagen</span><span><button class="btn-small hidden" id="p-recplay">▶ Anhören</button> <button class="btn-small" id="p-rec">🎙️ Aufnehmen</button> <button class="btn-small" id="p-file">📁 Datei</button> <button class="btn-small hidden" id="p-recdel">✕</button></span></div>
     <input type="file" id="p-fileinput" accept="audio/*,.m4a,.mp3,.wav,.aac" class="hidden">
+    <label class="prow hidden" id="p-nameown-row"><span>Eigene Aufnahme statt Lotta</span><span class="switch"><input type="checkbox" id="p-nameown"><span class="sl"></span></span></label>
     <p class="pnote pstatus" id="p-namestatus"></p>
-    <p class="pnote" id="p-recnote">Lotta kennt viele Vornamen und sagt sie selbst. Kennt sie den Namen nicht, könnt ihr ihn hier einsprechen (am besten mit einer Frauen- oder Kinderstimme) oder eine Lotta-Datei vom Mac laden. Aufnahme und Datei bleiben nur auf diesem Gerät.</p>
+    <p class="pnote" id="p-recnote">Lotta kennt rund 1000 häufige Vornamen und sagt sie selbst, auch wenn schon eine eigene Aufnahme gespeichert ist. Kennt sie den Namen nicht, könnt ihr ihn hier einsprechen (am besten mit einer Frauen- oder Kinderstimme) oder eine Lotta-Datei vom Mac laden. Aufnahme und Datei bleiben nur auf diesem Gerät.</p>
     <div class="prow"><span>Begleiter</span><button class="btn-small" id="p-buddy">Neu auswählen</button></div>
 
     <h3>Schwierigkeit</h3>
     <div id="p-levels"></div>
-    <p class="pnote">„Automatisch“: Klappt eine Aufgabe auf Anhieb, wird es langsam schwerer, braucht euer Kind Hilfe, wird es leichter. Innerhalb jeder Runde mit 5 Sternen steigert sich die Schwierigkeit außerdem ein kleines Stück.</p>
+    <p class="pnote">„Automatisch“: Klappt eine Aufgabe auf Anhieb, wird es langsam schwerer, braucht euer Kind Hilfe, wird es leichter. Eine Runde hat 7 Aufgaben. Innerhalb der Runde wird es von Aufgabe zu Aufgabe schwerer, und wer mehrmals hintereinander auf Anhieb richtig liegt, bekommt sofort deutlich schwerere Aufgaben (die kleine Treppe neben den Sternen zeigt die Stufe). Bei einem Fehler wird es gleich wieder leichter. Bei fester Stufe bleibt es in dieser Stufe.</p>
 
     <h3>Ton</h3>
     <label class="prow"><span>Aufgaben vorlesen</span><span class="switch"><input type="checkbox" id="p-voice"><span class="sl"></span></span></label>
@@ -151,6 +152,8 @@
 <script src="zw-inhalt.js"></script>
 <script src="zw-aufgaben.js"></script>
 <script src="zw-entdecken.js"></script>
+<script src="zw-figuren.js"></script>
+<script src="zw-dinge.js"></script>
 <script src="zw-welt.js"></script>
 <script src="zw-app.js"></script>
 </body>

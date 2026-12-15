@@ -7,13 +7,11 @@ const LN = { A: 'A', B: 'Be', C: 'Ze', D: 'De', E: 'E', F: 'Eff', G: 'Ge', H: 'H
 const AREA_META = {
   zahlen: { label: 'Zahlen', ico: '1 2 3', intro: 'Zahlen!' },
   rechnen: { label: 'Rechnen', ico: '2+1', intro: 'Rechnen!' },
-  buchstaben: { label: 'Buch&shy;staben', ico: 'A B C', intro: 'Buchstaben!' },
+  buchstaben: { label: 'Buch&shy;staben & Silben', ico: 'A B C', intro: 'Buchstaben und Silben!' },
   formen: { label: 'Formen & Farben', svg: '<svg viewBox="0 0 124 40" aria-hidden="true"><polygon points="20,3 39,37 1,37" fill="#fff" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><circle cx="62" cy="20" r="17" fill="#fff"/><rect x="86" y="3" width="34" height="34" rx="5" fill="#fff"/></svg>', intro: 'Formen und Farben!' },
-  silben: { label: 'Silben', emo: '👏', intro: 'Silben klatschen!' },
   raum: { label: 'Rich&shy;tungen', svg: '<svg viewBox="0 0 40 40" aria-hidden="true"><g fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 5v30M5 20h30M14 11l6-6 6 6M14 29l6 6 6-6M11 14l-6 6 6 6M29 14l6 6-6 6"/></g></svg>', intro: 'Oben, unten, links und rechts!' },
   passt: { label: 'Was passt nicht?', emo: '🍎🍐🚗', intro: 'Jetzt wird geknobelt!' },
-  geschichten: { label: 'Ge&shy;schich&shy;ten', emo: '🥚🐣🐔', intro: 'Bildergeschichten!' },
-  zeit: { label: 'Jahres&shy;zeiten', four: ['🌷', '☀️', '🍂', '❄️'], intro: 'Jahreszeiten und Monate!' },
+  zeit: { label: 'Zeit & Ge&shy;schich&shy;ten', four: ['🌷', '☀️', '🍂', '❄️'], intro: 'Jahreszeiten und Geschichten!' },
   gedaechtnis: { label: 'Ge&shy;dächtnis', emo: '🃏', intro: 'Gedächtnis! Pass gut auf.' },
   mix: { label: 'Über&shy;raschung', emo: '🎁', intro: 'Überraschung!' },
 };
@@ -43,7 +41,7 @@ const seasonNow = () => MONTHS[new Date().getMonth()].s;
 // Jahreszeiten-Knöpfe in der Zauberwelt: wie Lotta den Knopf nennt
 const SEASON_TIP = { fruehling: 'die Blume', sommer: 'die kleine Sonne', herbst: 'das Blatt', winter: 'die Schneeflocke' };
 const seasonTip = id => `Tippe oben auf ${SEASON_TIP[id]}, dann wird es ${SEASON_BY_ID[id].n}!`;
-// Vornamen, die Lotta selbst sagen kann (allgemeine Liste häufiger Namen, Aufnahme „Name!“)
+// Vornamen, die Lotta selbst sagen kann (allgemeine Liste häufiger Namen in Deutschland, Aufnahme „Name!“)
 const NAMES = (
   'Mia Emilia Sofia Sophia Sophie Sofie Hannah Hanna Emma Lina Mila Ella Lea Leah Clara Klara ' +
   'Marie Lena Leni Ida Frieda Frida Anna Lia Luisa Louisa Mathilda Matilda Lilly Lilli Lili Emily ' +
@@ -68,34 +66,81 @@ const NAMES = (
   'Yasin Yunus Ibrahim Mustafa Ahmed Hassan Amir Karim Malik Elyas Adrian August Arthur Artur Carlo Colin ' +
   'Damian Diego Enno Emilio Fiete Hendrik Henrik Jasper Jonte Kai Kalle Levin Marco Mario Milo Neo ' +
   'Nick Piet Rayan Sam Till Timo Tristan Viktor Victor Elijah Aiden Bastian Benno Hanno Jonah Lino ' +
-  'Lio Luan Mattheo Thilo Tilo Vito Willi'
+  'Lio Luan Mattheo Thilo Tilo Vito Willi ' +
+  // dazu seit Version 2.2: weitere häufige Namen von Kindern und Erwachsenen (zusammen gut 1000)
+  'Emely Emelie Amalia Amelia Aurelia Cecilia Celina Celine Christina Christine Dana Denise Dilara ' +
+  'Ecrin Eileen Eleni Eleonora Elin Elise Elora Emi Enna Esma Estelle Fabienne Felicitas Felicia Fine ' +
+  'Flora Franka Frederike Friederike Gina Giulia Hanne Heidi Helin Henriette Henrike Hermine Ines ' +
+  'Isabell Isabelle Isa Isla Jette Jolie Josy Josefa Juliana Juliane Juliette Jasmina Kaja Karina ' +
+  'Katja Katrin Kiara Kimberly Lana Larissa Laila Leana Leandra Lene Leona Leyla Liah Lilian Liliana ' +
+  'Lilia Linnea Livia Liya Lola Louise Luana Luzia Lya Madita Maira Malea Malina Mareike Mariella ' +
+  'Marielle Marina Marit Marleen Marlen Medina Meike Melia Melanie Melek Michelle Milla Nayla Nela ' +
+  'Nelia Nika Nike Noemi Noelia Nova Ophelia Pauline Penelope Rahel Rania Ricarda Rieke Rina Romina ' +
+  'Ruth Sabrina Saphira Selina Seraphina Sila Sonja Stefanie Talia Tamara Tara Tina Theresia Tilly ' +
+  'Tuana Valeria Vera Verena Vivian Viola Yuna Zara Zehra Amy Alicia Alice Aliya Angelina Annabell ' +
+  'Annabelle Anne Annelie Annemarie Ariana Ayleen Bella Bianca Carina Caroline Carolina Cataleya Clea ' +
+  'Cleo Dalia Daniela Delia Dorothea Elea Eliza Elli Enya Esther Evelyn Fee Felina Fenna Fritzi Gloria ' +
+  'Hanni Helen Hira Ilka Ira Irina Jil Jill Joana Joline Josi Judith Kaya Lale Leia Lenja Lieselotte ' +
+  'Lilo Line Lisbeth Liz Lou Luzie Maila Mariana Marieke Mathilde Mayla Meryem Milana Minna Mona Nadia ' +
+  'Nadine Nahla Naila Nathalie Nelli Nicole Nila Nisa Noa Norah Paloma Patrizia Pina Rabea Rosie ' +
+  'Sandra Sanja Saskia Selma Sena Susanna Svenja Talea Toni Una Ylvi Yasemin Anja Claudia Sabine Petra ' +
+  'Andrea Susanne Monika Birgit Ute Karin Gabriele Renate Ursula Heike Kerstin Silke Simone Tanja ' +
+  'Manuela Jessica Jennifer Martina Bettina Christiane Cornelia Doris Elke Gisela Ingrid Jutta Marion ' +
+  'Regina Sylvia Silvia Anke Antje Britta Dagmar Ilse Inge Hildegard Margarete Brigitte Barbara ' +
+  'Angelika Beate Kathrin Nadja Natascha Ramona Steffi Yvonne Annette Bärbel Carmen Eva-Maria ' +
+  'Anna-Lena Anna-Maria Marie-Sophie Lea-Sophie Mia-Sophie Emma-Sophie Ella-Marie Lina-Marie ' +
+  'Leni-Marie Ida-Marie Abdullah Ahmad Ahmet Alessandro Alex Amin Andreas Andrej Antonio Armin Arne ' +
+  'Arian Aris Arvid Ayaz Baran Benedict Berat Bjarne Björn Bo Caspar Kaspar Cedric Chris Christian ' +
+  'Christoph Clemens Collin Cornelius Darius Dario Dean Dennis Eddie Edgar Eduard Eliah Eliano Emanuel ' +
+  'Enes Eren Ethan Finley Flynn Gustav Hans Harun Heinrich Henning Hennes Ian Ilyas Imran Ivan James ' +
+  'Jamie Janne Jano Janosch Jarne Jaron Jason Jayden Jeremy Jesper Jim Johan Jon Joris Josef Joseph ' +
+  'Juri Justin Kaan Kevin Konrad Kurt Leander Lennox Leonardo Leonhard Lian Lion Lorenzo Ludwig Mads ' +
+  'Manuel Marc Marcel Marek Marius Mark Markus Martin Matthis Mattes Mehmet Michel Miran Mohamed ' +
+  'Muhammad Nael Nathan Nelio Nevio Niclas Niko Nikolai Nikolas Oke Ömer Otto Pablo Patrick Pepe Phil ' +
+  'Philip Rasmus Richard Robert Rocco Roman Ron Rudi Rune Ryan Salih Sami Santiago Sascha Severin ' +
+  'Sinan Stefan Sven Taylan Thomas Thore Tiago Timon Tjark Tobi Tommy Torben Wilhelm Xaver Yigit Zayn ' +
+  'Lasse Joscha Jesko Franz Frieder Gregor Emilian Erwin Ferdi Filip Florentin Frederic Gideon Hamid ' +
+  'Hasan Hüseyin Ilja Ismail Jannes Jannick Janek Jaro Jeremias Juan Julien Kenan Kerim Kjell Leif ' +
+  'Lenn Lenni Mateo Mathias Mattia Maurice Micha Mikail Milian Musa Pius Quirin Raffael Rico Riccardo ' +
+  'Romeo Selim Silvan Taha Tarik Tilman Tino Titus Tjorven Umut Valentino Vitus Yakup Yannis Zeno ' +
+  'Frank Jürgen Uwe Klaus Wolfgang Dieter Günter Werner Manfred Bernd Holger Ralf Rainer Jörg Dirk ' +
+  'Torsten Olaf Volker Heiko Thorsten Ulrich Reinhard Helmut Horst Gerhard Norbert Lothar Detlef Rolf ' +
+  'Achim Axel Carsten Christof Gerd Harald Hartmut Joachim Kai-Uwe Rüdiger Steffen Udo Walter Wilfried ' +
+  'Hubert Herbert Ernst Albert Ben-Luca Paul-Luca Luca-Noah Jan-Luca Jan-Niklas Tim-Luca Alea Alia ' +
+  'Amalie Annalena Bente Berit Charlotta Dina Emine Emmi Emmy Finnja Hedi Hella Ivana Jamila Janina ' +
+  'Jelena Joelle Jolien Josephina Klea Lavinia Lilith Lisann Lorina Lotti Luzi Malena Merve Mette ' +
+  'Milou Mirja Nell Oda Rike Samira Sanna Sarina Tonia Vivien Wiebke Yasmina Alva Anas Ari Bennet Bela ' +
+  'Carlos Cem Damir Dante Davide Emin Fabio Gian Hagen Henk Jarik Jesse Keno Kimi Leano Leonas Levent ' +
+  'Liano Maik Marten Matheo Okan Paolo Raik Ricardo Ruven Sandro Semih Thiago Timur Vince Yasir'
 ).split(' ');
-const NAME_IDX = new Map(NAMES.map(n => [n.toLowerCase(), n]));
-const nameText = (name = S.name) => { const n = NAME_IDX.get(String(name || '').trim().toLowerCase()); return n ? `${n}!` : ''; };
+// Schreibweise vereinheitlichen: Groß/klein egal, „Anna Lena“ = „Anna-Lena“, Akzente (Zoé, Chloé) zählen nicht
+const nameKey = n => String(n || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u0302\u0327]/g, '').normalize('NFC').replace(/\s*-\s*|\s+/g, '-');
+const NAME_IDX = new Map(NAMES.map(n => [nameKey(n), n]));
+const nameText = (name = S.name) => { const n = NAME_IDX.get(nameKey(name)); return n ? `${n}!` : ''; };
 // Text der Lotta-Aufnahme für den Namen des Kindes, wenn Lotta ihn kennt und geladen ist
 const lottaName = () => { const t = nameText(); return t && CFG.voiceMode === 'lotta' && Voice.has(t) ? t : ''; };
 // Schmuck, der nur in einer Jahreszeit in der Zauberwelt steht (zum Antippen)
 const WORLD_DECOS = [
-  { s: 'fruehling', e: '🐣', x: 2130, y: 962, size: 62, say: 'Ein Küken ist geschlüpft!' },
-  { s: 'fruehling', e: '🌱', x: 1460, y: 930, size: 46, say: 'Ein kleines Pflänzchen wächst.' },
-  { s: 'fruehling', e: '🌼', x: 2720, y: 968, size: 54, say: 'Schau, die ersten Blumen!' },
-  { s: 'sommer', e: '⛱️', x: 3600, y: 905, size: 120, say: 'Ein Sonnenschirm am Strand!' },
-  { s: 'sommer', e: '🍓', x: 780, y: 962, size: 46, say: 'Erdbeeren! Lecker!' },
-  { s: 'sommer', e: '🍉', x: 2660, y: 976, size: 62, say: 'Eine Melone! Die ist schön saftig.' },
-  { s: 'herbst', e: '🎃', x: 2070, y: 968, size: 80, say: 'Ein großer Kürbis!' },
-  { s: 'herbst', e: '🍄', x: 790, y: 962, size: 54, say: 'Im Herbst wachsen Pilze.' },
-  { s: 'herbst', e: '🌰', x: 1460, y: 935, size: 42, say: 'Eine Kastanie!' },
-  { s: 'herbst', e: '🪁', x: 2830, y: 330, size: 96, say: 'Ein Drachen! Der Wind lässt ihn fliegen.', anim: 'sway' },
-  { s: 'winter', e: '⛄', x: 2140, y: 968, size: 124, say: 'Ein Schneemann! Brrr, ist das kalt.' },
-  { s: 'winter', e: '🛷', x: 2680, y: 978, size: 74, say: 'Ein Schlitten! Wir sausen den Berg hinunter.' },
-  { s: 'winter', e: '🎄', x: 1530, y: 875, size: 140, say: 'Ein Weihnachtsbaum mit bunten Kugeln!' },
+  { s: 'fruehling', e: '🐣', f: 'kueken_ei', x: 2130, y: 962, size: 62, say: 'Ein Küken ist geschlüpft!' },
+  { s: 'fruehling', e: '🌱', f: 'spross', x: 1460, y: 930, size: 46, say: 'Ein kleines Pflänzchen wächst.' },
+  { s: 'fruehling', e: '🌼', f: 'margeriten', x: 2720, y: 968, size: 54, say: 'Schau, die ersten Blumen!' },
+  { s: 'sommer', e: '⛱️', f: 'schirm', x: 3600, y: 905, size: 120, say: 'Ein Sonnenschirm am Strand!' },
+  { s: 'sommer', e: '🍓', f: 'erdbeeren', x: 780, y: 962, size: 46, say: 'Erdbeeren! Lecker!' },
+  { s: 'sommer', e: '🍉', f: 'melone', x: 2660, y: 976, size: 62, say: 'Eine Melone! Die ist schön saftig.' },
+  { s: 'herbst', e: '🎃', f: 'kuerbis', x: 2070, y: 968, size: 80, say: 'Ein großer Kürbis!' },
+  { s: 'herbst', e: '🍄', f: 'pilze', x: 790, y: 962, size: 54, say: 'Im Herbst wachsen Pilze.' },
+  { s: 'herbst', e: '🌰', f: 'kastanie', x: 1460, y: 935, size: 42, say: 'Eine Kastanie!' },
+  { s: 'herbst', e: '🪁', f: 'drachen', x: 2830, y: 330, size: 96, say: 'Ein Drachen! Der Wind lässt ihn fliegen.', anim: 'sway' },
+  { s: 'winter', e: '⛄', f: 'schneemann', x: 2140, y: 968, size: 124, say: 'Ein Schneemann! Brrr, ist das kalt.' },
+  { s: 'winter', e: '🛷', f: 'schlitten', x: 2680, y: 978, size: 74, say: 'Ein Schlitten! Wir sausen den Berg hinunter.' },
+  { s: 'winter', e: '🎄', f: 'weihnachtsbaum', x: 1530, y: 875, size: 140, say: 'Ein Weihnachtsbaum mit bunten Kugeln!' },
 ];
 
 const BUDDIES = [
-  { id: 'einhorn', e: '🦄', name: 'Luna', intro: 'Ich bin Luna, das Einhorn!' },
-  { id: 'meerjungfrau', e: '🧜‍♀️', name: 'Mira', intro: 'Ich bin Mira, die Meerjungfrau!' },
-  { id: 'kaetzchen', e: '🐱', name: 'Mimi', intro: 'Ich bin Mimi, das Kätzchen. Miau!' },
-  { id: 'fee', e: '🧚‍♀️', name: 'Fini', intro: 'Ich bin Fini, die kleine Fee!' },
+  { id: 'einhorn', e: '🦄', fig: 'einhorn', name: 'Luna', intro: 'Ich bin Luna, das Einhorn!' },
+  { id: 'meerjungfrau', e: '🧜‍♀️', fig: 'meerjungfrau', name: 'Mira', intro: 'Ich bin Mira, die Meerjungfrau!' },
+  { id: 'kaetzchen', e: '🐱', fig: 'katze', name: 'Mimi', intro: 'Ich bin Mimi, das Kätzchen. Miau!' },
+  { id: 'fee', e: '🧚‍♀️', fig: 'fee', name: 'Fini', intro: 'Ich bin Fini, die kleine Fee!' },
 ];
 const buddy = () => BUDDIES.find(b => b.id === S.buddy) || BUDDIES[0];
 
@@ -259,7 +304,7 @@ const WORLD = [
   { id: 'tulpe', e: '🌷', n: 'Eine Tulpe', the: 'die Tulpe', msg: 'Eine Tulpe wächst jetzt in deiner Zauberwelt!', say: 'Eine Tulpe. Sie duftet so gut!', beh: 'static', x: 1900, y: 905, size: 70, anim: 'sway' },
   { id: 'hase', e: '🐰', n: 'Ein Häschen', the: 'das Häschen', msg: 'Ein Häschen hüpft jetzt durch deine Zauberwelt!', say: 'Hopp, hopp! Ein Häschen.', beh: 'hop', hab: 'tal', size: 90, face: 'F' },
   { id: 'fisch', e: '🐠', n: 'Ein bunter Fisch', the: 'der bunte Fisch', msg: 'Ein bunter Fisch schwimmt jetzt im Meer!', say: 'Blubb, blubb! Ein Fisch.', beh: 'swim', hab: 'meer', size: 80, speed: 80 },
-  { id: 'baum', e: '🌳', n: 'Ein Baum', the: 'der Baum', msg: 'Ein großer Baum wächst jetzt im Wald!', say: 'Der Baum rauscht im Wind.', beh: 'static', x: 320, y: 760, size: 330, anim: 'sway-slow' },
+  { id: 'baum', e: '🌳', n: 'Ein Baum', the: 'der Baum', msg: 'Ein großer Baum wächst jetzt im Wald!', say: 'Der Baum rauscht im Wind.', beh: 'static', x: 320, y: 760, size: 330 },
   { id: 'schmetterling', e: '🦋', n: 'Ein Schmetterling', the: 'der Schmetterling', msg: 'Ein Schmetterling flattert jetzt durch deine Zauberwelt!', say: 'Ein Schmetterling. Flatter, flatter!', beh: 'flutter', hab: 'wiese', size: 60, face: 'F' },
   { id: 'einhorn', e: '🦄', n: 'Ein Einhorn', the: 'das Einhorn', msg: 'Ein Einhorn wohnt jetzt in deiner Zauberwelt!', say: 'Ein Einhorn! Es glitzert so schön.', beh: 'walk', hab: 'tal', size: 150, speed: 70, sparkle: true },
   { id: 'regenbogen', special: 'rainbow', e: '🌈', n: 'Ein Regenbogen', the: 'der Regenbogen', msg: 'Ein Regenbogen leuchtet jetzt über deiner Zauberwelt!', say: 'Ein Regenbogen!' },
@@ -281,7 +326,7 @@ const WORLD = [
   { id: 'kueken', e: '🐥', n: 'Ein Küken', the: 'das Küken', msg: 'Ein Küken piepst jetzt in deiner Zauberwelt!', say: 'Piep, piep! Ein Küken.', beh: 'hop', hab: 'tal', size: 60, face: 'F' },
   { id: 'schwan', e: '🦢', n: 'Ein Schwan', the: 'der Schwan', msg: 'Ein Schwan schwimmt jetzt auf dem Teich!', say: 'Ein Schwan. Er ist ganz weiß.', beh: 'surface', hab: 'teich', size: 90, speed: 20 },
   { id: 'wal', e: '🐳', n: 'Ein Wal', the: 'der Wal', msg: 'Ein Wal schwimmt jetzt im Meer!', say: 'Ein großer Wal! Er spritzt Wasser.', beh: 'swim', hab: 'meer', size: 210, speed: 35, spout: true },
-  { id: 'eule', e: '🦉', n: 'Eine Eule', the: 'die Eule', msg: 'Eine Eule sitzt jetzt im Baum!', say: 'Huhu! Eine Eule.', beh: 'perch', x: 350, y: 520, size: 72, face: 'F' },
+  { id: 'eule', e: '🦉', n: 'Eine Eule', the: 'die Eule', msg: 'Eine Eule sitzt jetzt im Baum!', say: 'Huhu! Eine Eule.', beh: 'perch', x: 410, y: 592, size: 72, face: 'F' },
   { id: 'fuchs', e: '🦊', n: 'Ein Fuchs', the: 'der Fuchs', msg: 'Ein Fuchs schleicht jetzt durch den Wald!', say: 'Ein Fuchs. Er ist schlau.', beh: 'walk', hab: 'wald', size: 90, speed: 60, face: 'F' },
   { id: 'bluete', e: '🌸', n: 'Eine Blüte', the: 'die Blüte', msg: 'Eine Blüte blüht jetzt in deiner Zauberwelt!', say: 'Eine Blüte. Wie schön sie ist!', beh: 'static', x: 2960, y: 950, size: 62, anim: 'sway' },
   { id: 'glitzer', e: '✨', n: 'Zauberglitzer', the: 'der Zauberglitzer', msg: 'Zauberglitzer funkelt jetzt am Himmel!', say: 'Zauberglitzer! Es funkelt.', beh: 'float', hab: 'himmelmeer', size: 75, face: 'F', anim: 'twinkle' },
@@ -308,11 +353,11 @@ const WORLD = [
 ];
 const WORLD_BY_ID = Object.fromEntries(WORLD.map(w => [w.id, w]));
 const BONUS = [
-  { e: '🌼', n: 'Eine Blume', msg: 'Noch eine Blume wächst in deiner Zauberwelt!' },
-  { e: '🌷', n: 'Eine Tulpe', msg: 'Noch eine Tulpe wächst in deiner Zauberwelt!' },
-  { e: '🌺', n: 'Eine Zauberblüte', msg: 'Eine Zauberblüte wächst in deiner Zauberwelt!' },
-  { e: '🍀', n: 'Ein Glücksklee', msg: 'Ein Glücksklee wächst in deiner Zauberwelt!' },
-  { e: '🌸', n: 'Eine Blüte', msg: 'Noch eine Blüte blüht in deiner Zauberwelt!' },
+  { e: '🌼', f: 'margerite', n: 'Eine Blume', msg: 'Noch eine Blume wächst in deiner Zauberwelt!' },
+  { e: '🌷', f: 'tulpe', n: 'Eine Tulpe', msg: 'Noch eine Tulpe wächst in deiner Zauberwelt!' },
+  { e: '🌺', f: 'zauberbluete', n: 'Eine Zauberblüte', msg: 'Eine Zauberblüte wächst in deiner Zauberwelt!' },
+  { e: '🍀', f: 'klee', n: 'Ein Glücksklee', msg: 'Ein Glücksklee wächst in deiner Zauberwelt!' },
+  { e: '🌸', f: 'bluete', n: 'Eine Blüte', msg: 'Noch eine Blüte blüht in deiner Zauberwelt!' },
 ];
 const worldDef = w => typeof w === 'string' ? WORLD_BY_ID[w] : w;
 
@@ -320,6 +365,8 @@ const worldDef = w => typeof w === 'string' ? WORLD_BY_ID[w] : w;
 const PRAISE = ['Super!', 'Toll gemacht!', 'Ja, richtig!', 'Klasse!', 'Wunderbar!', 'Prima!', 'Ja, genau!', 'Spitze!', 'Juhu, richtig!', 'Das hast du toll gemacht!', 'Wow, super!', 'Ganz genau!'];
 const PRAISE_NAME = ['Super gemacht,', 'Toll,', 'Klasse,', 'Prima,'];
 const WRONG = ['Oh, das war es noch nicht. Probier es nochmal!', 'Fast! Versuch es noch einmal.', 'Nicht ganz. Du schaffst das!', 'Schau nochmal genau hin!'];
+// wenn es innerhalb einer Runde eine Stufe schwerer wird
+const HARDER = ['Jetzt wird es ein bisschen schwerer!', 'Das kannst du schon. Jetzt wird es kniffliger!'];
 const HOME_TALK = [
   () => ['Hallo!', 'Was möchtest du spielen?'],
   () => ['Tippe auf ein Spiel, dann wächst deine Zauberwelt!'],
